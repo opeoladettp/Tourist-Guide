@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist Hub - System Administrator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+        }
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background-color: #1f2937; /* Darker blue-gray */
+            color: #e5e7eb;
+            padding: 1.5rem;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+            flex-grow: 1;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .nav-item:hover {
+            background-color: #374151; /* Lighter blue-gray on hover */
+        }
+        .nav-item.active {
+            background-color: #4f46e5; /* Indigo */
+            color: white;
+            font-weight: 600;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 600px;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.show .modal-content {
+            transform: translateY(0);
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .action-button {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        .action-button:hover {
+            transform: translateY(-1px);
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+        .card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .grid-cols-4 {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                min-height: unset;
+                position: relative;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+            .grid-cols-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .modal-content {
+                width: 95%;
+                padding: 1rem;
+            }
+        }
+        @media (max-width: 480px) {
+            .grid-cols-4 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <h1 class="text-2xl font-bold mb-8 text-white">Tourist Hub Admin</h1>
+            <nav>
+                <ul>
+                    <li>
+                        <a href="#" class="nav-item active" data-section="dashboard">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="users">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H2v-2a3 3 0 015.356-1.857M17 20v-2c0-.18-.01-.36-.02-.54m0 0A7.526 7.526 0 0017 12H2.5A2.5 2.5 0 015 9.5m0 0a2.5 2.5 0 012.5-2.5h10A2.5 2.5 0 0120 9.5m-10 0a2.5 2.5 0 00-2.5 2.5h-1.5a2.5 2.5 0 00-2.5 2.5"></path></svg>
+                            User Management
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="companies">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m-1 4h1m8-10h1m-1 4h1m-1 4h1m-8 4v2m8-2v2"></path></svg>
+                            Company Management
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="templates">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                            Tour Templates
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="activity-types">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            Default Activity Types
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="tourist-numbers">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M12 20.057h.01M12 16L6.685 19.545a4.75 4.75 0 01-1.576-4.134l.811-2.676m.811 2.676L12 16l5.424 3.545m-4.134-1.576l2.676-.811m-2.676.811A4.75 4.75 0 0112 16"></path></svg>
+                            Tourist Number Limits
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="active-section">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Dashboard Overview</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Total Users</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">1,245</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Active Providers</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">18</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Number of Tours</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">87</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">System Uptime</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">99.9%</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Recent Activity Log</h3>
+                        <ul class="list-disc list-inside text-gray-700">
+                            <li>[2025-08-05 23:10] User 'John Doe' created.</li>
+                            <li>[2025-08-05 22:45] New company 'Adventure Tours' added.</li>
+                            <li>[2025-08-05 21:30] Tour template 'Historical City Tour' updated.</li>
+                            <li>[2025-08-05 20:15] Security alert: Failed login attempt from IP 192.168.1.100.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Quick Links</h3>
+                        <div class="flex flex-wrap gap-3">
+                            <button class="btn-secondary action-button" onclick="showSection('users')">Manage Users</button>
+                            <button class="btn-secondary action-button" onclick="showSection('companies')">Manage Companies</button>
+                            <button class="btn-secondary action-button" onclick="showSection('templates')">Manage Tour Templates</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- User Management Section -->
+            <section id="users" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">User Management</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <input type="text" placeholder="Search users..." class="input-field w-auto flex-grow mr-4">
+                    <button class="btn-primary action-button" onclick="showModal('userModal')">Add New User</button>
+                </div>
+                <div class="table-container">
+                    <table id="userTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Company</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Example User Data -->
+                            <tr data-id="1">
+                                <td>Alice Smith</td>
+                                <td>alice@example.com</td>
+                                <td>System Admin</td>
+                                <td>N/A</td>
+                                <td class="whitespace-nowrap">Active</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editUser('1')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('user', '1')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="2">
+                                <td>Bob Johnson</td>
+                                <td>bob@adventure.com</td>
+                                <td>Provider Admin</td>
+                                <td>Adventure Tours</td>
+                                <td class="whitespace-nowrap">Active</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editUser('2')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('user', '2')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="3">
+                                <td>Charlie Brown</td>
+                                <td>charlie@tourist.com</td>
+                                <td>Tourist</td>
+                                <td>N/A</td>
+                                <td class="whitespace-nowrap">Active</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editUser('3')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('user', '3')">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Company Management Section -->
+            <section id="companies" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Company Management</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <input type="text" placeholder="Search companies..." class="input-field w-auto flex-grow mr-4">
+                    <button class="btn-primary action-button" onclick="showModal('companyModal')">Add New Company</button>
+                </div>
+                <div class="table-container">
+                    <table id="companyTable">
+                        <thead>
+                            <tr>
+                                <th>Company Name</th>
+                                <th>Contact Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Example Company Data -->
+                            <tr data-id="co1">
+                                <td>Adventure Tours</td>
+                                <td>contact@adventure.com</td>
+                                <td class="whitespace-nowrap">Active</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editCompany('co1')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('company', 'co1')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="co2">
+                                <td>Global Explorers</td>
+                                <td>info@globalexplorers.com</td>
+                                <td class="whitespace-nowrap">Active</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editCompany('co2')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('company', 'co2')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="co3">
+                                <td>Summit Treks</td>
+                                <td>support@summittreks.com</td>
+                                <td class="whitespace-nowrap">Active</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editCompany('co3')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('company', 'co3')">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tour Template Management Section -->
+            <section id="templates" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Tour Template Management</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <input type="text" placeholder="Search templates..." class="input-field w-auto flex-grow mr-4">
+                    <button class="btn-primary action-button" onclick="showModal('templateModal')">Add New Template</button>
+                </div>
+                <div class="table-container">
+                    <table id="templateTable">
+                        <thead>
+                            <tr>
+                                <th>Template Name</th>
+                                <th>Description</th>
+                                <th>Sites</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Example Template Data -->
+                            <tr data-id="tpl1">
+                                <td>Historical City Tour</td>
+                                <td>Explore ancient landmarks.</td>
+                                <td>5</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editTemplate('tpl1')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('template', 'tpl1')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="tpl2">
+                                <td>Mountain Trek Adventure</td>
+                                <td>Challenging trek through scenic mountains.</td>
+                                <td>3</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editTemplate('tpl2')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('template', 'tpl2')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="tpl3">
+                                <td>Coastal Discovery Tour</td>
+                                <td>Scenic drive along the coastline with stops.</td>
+                                <td>4</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editTemplate('tpl3')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('template', 'tpl3')">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Default Activity Types Section -->
+            <section id="activity-types" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Default Activity Types</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <input type="text" placeholder="Search activity types..." class="input-field w-auto flex-grow mr-4">
+                    <button class="btn-primary action-button" onclick="showModal('activityTypeModal')">Add New Activity Type</button>
+                </div>
+                <div class="table-container">
+                    <table id="activityTypeTable">
+                        <thead>
+                            <tr>
+                                <th>Activity Type Name</th>
+                                <th>Description</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-id="at1">
+                                <td>Sightseeing</td>
+                                <td>General touring and viewing of attractions.</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editActivityType('at1')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('activityType', 'at1')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="at2">
+                                <td>Meal Break</td>
+                                <td>Scheduled time for food and refreshments.</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editActivityType('at2')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('activityType', 'at2')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="at3">
+                                <td>Accommodation</td>
+                                <td>Check-in/check-out at lodging.</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editActivityType('at3')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('activityType', 'at3')">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tourist Number Limits Section -->
+            <section id="tourist-numbers" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Tourist Number Limits</h2>
+                <div class="card">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Global Default Settings</h3>
+                    <div class="mb-4">
+                        <label for="globalMaxTourists" class="block text-gray-700 text-sm font-bold mb-2">Default Max Tourists per Event:</label>
+                        <input type="number" id="globalMaxTourists" value="50" class="input-field w-full" min="1">
+                    </div>
+                    <button class="btn-primary action-button" onclick="saveGlobalTouristLimit()">Save Global Limit</button>
+                </div>
+
+                <div class="card mt-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Template-Specific Overrides</h3>
+                    <p class="text-gray-600 mb-4">You can set specific maximum tourist numbers for individual tour templates here. This will override the global default.</p>
+                    <div class="table-container">
+                        <table id="templateLimitTable">
+                            <thead>
+                                <tr>
+                                    <th>Template Name</th>
+                                    <th>Current Limit</th>
+                                    <th>New Limit</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr data-id="tpl1">
+                                    <td>Historical City Tour</td>
+                                    <td>30</td>
+                                    <td><input type="number" class="input-field w-24 text-center" value="30" min="1"></td>
+                                    <td><button class="btn-primary action-button text-xs" onclick="saveTemplateLimit('tpl1')">Save</button></td>
+                                </tr>
+                                <tr data-id="tpl2">
+                                    <td>Mountain Trek Adventure</td>
+                                    <td>15</td>
+                                    <td><input type="number" class="input-field w-24 text-center" value="15" min="1"></td>
+                                    <td><button class="btn-primary action-button text-xs" onclick="saveTemplateLimit('tpl2')">Save</button></td>
+                                </tr>
+                                <tr data-id="tpl3">
+                                    <td>Coastal Discovery Tour</td>
+                                    <td>25</td>
+                                    <td><input type="number" class="input-field w-24 text-center" value="25" min="1"></td>
+                                    <td><button class="btn-primary action-button text-xs" onclick="saveTemplateLimit('tpl3')">Save</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <footer>
+                <ul>
+                    <li>
+                        <a href="/">Tourist Hub</a>
+                    </li>
+                    <li>
+                        <a href="/Admin.html" class="active">Admin Hub</a>
+                    </li>
+                    <li>
+                        <a href="/Provider.html">Provider Hub</a>
+                    </li>
+                </ul>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- User Modal -->
+    <div id="userModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6" id="userModalTitle">Add New User</h3>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <label for="userName" class="block text-gray-700 text-sm font-bold mb-2">Name:</label>
+                <input type="text" id="userName" class="input-field" required>
+
+                <label for="userEmail" class="block text-gray-700 text-sm font-bold mb-2">Email:</label>
+                <input type="email" id="userEmail" class="input-field" required>
+
+                <label for="userRole" class="block text-gray-700 text-sm font-bold mb-2">Role:</label>
+                <select id="userRole" class="input-field" required>
+                    <option value="System Admin">System Admin</option>
+                    <option value="Provider Admin">Provider Admin</option>
+                    <option value="Tourist">Tourist</option>
+                </select>
+
+                <label for="userCompany" class="block text-gray-700 text-sm font-bold mb-2">Company (for Provider Admin/Tourist):</label>
+                <input type="text" id="userCompany" class="input-field">
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" class="btn-secondary action-button" onclick="hideModal('userModal')">Cancel</button>
+                    <button type="submit" class="btn-primary action-button">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Company Modal -->
+    <div id="companyModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6" id="companyModalTitle">Add New Company</h3>
+            <form id="companyForm">
+                <input type="hidden" id="companyId">
+                <label for="companyName" class="block text-gray-700 text-sm font-bold mb-2">Company Name:</label>
+                <input type="text" id="companyName" class="input-field" required>
+
+                <label for="companyEmail" class="block text-gray-700 text-sm font-bold mb-2">Contact Email:</label>
+                <input type="email" id="companyEmail" class="input-field" required>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" class="btn-secondary action-button" onclick="hideModal('companyModal')">Cancel</button>
+                    <button type="submit" class="btn-primary action-button">Save Company</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Template Modal -->
+    <div id="templateModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6" id="templateModalTitle">Add New Tour Template</h3>
+            <form id="templateForm">
+                <input type="hidden" id="templateId">
+                <label for="templateName" class="block text-gray-700 text-sm font-bold mb-2">Template Name:</label>
+                <input type="text" id="templateName" class="input-field" required>
+
+                <label for="templateDescription" class="block text-gray-700 text-sm font-bold mb-2">Description:</label>
+                <textarea id="templateDescription" class="input-field h-24" required></textarea>
+
+                <label for="templateSites" class="block text-gray-700 text-sm font-bold mb-2">Number of Sites:</label>
+                <input type="number" id="templateSites" class="input-field" min="1" value="1" required>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" class="btn-secondary action-button" onclick="hideModal('templateModal')">Cancel</button>
+                    <button type="submit" class="btn-primary action-button">Save Template</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Activity Type Modal -->
+    <div id="activityTypeModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6" id="activityTypeModalTitle">Add New Activity Type</h3>
+            <form id="activityTypeForm">
+                <input type="hidden" id="activityTypeId">
+                <label for="activityTypeName" class="block text-gray-700 text-sm font-bold mb-2">Activity Type Name:</label>
+                <input type="text" id="activityTypeName" class="input-field" required>
+
+                <label for="activityTypeDescription" class="block text-gray-700 text-sm font-bold mb-2">Description:</label>
+                <textarea id="activityTypeDescription" class="input-field h-24"></textarea>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" class="btn-secondary action-button" onclick="hideModal('activityTypeModal')">Cancel</button>
+                    <button type="submit" class="btn-primary action-button">Save Activity Type</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Data Storage (for demonstration purposes) ---
+        let users = [
+            { id: '1', name: 'Alice Smith', email: 'alice@example.com', role: 'System Admin', company: 'N/A', status: 'Active' },
+            { id: '2', name: 'Bob Johnson', email: 'bob@adventure.com', role: 'Provider Admin', company: 'Adventure Tours', status: 'Active' },
+            { id: '3', name: 'Charlie Brown', email: 'charlie@tourist.com', role: 'Tourist', company: 'N/A', status: 'Active' }
+        ];
+
+        let companies = [
+            { id: 'co1', name: 'Adventure Tours', email: 'contact@adventure.com', status: 'Active' },
+            { id: 'co2', name: 'Global Explorers', email: 'info@globalexplorers.com', status: 'Active' },
+            { id: 'co3', name: 'Summit Treks', email: 'support@summittreks.com', status: 'Active' }
+        ];
+
+        let templates = [
+            { id: 'tpl1', name: 'Historical City Tour', description: 'Explore ancient landmarks.', sites: 5, maxTourists: 30 },
+            { id: 'tpl2', name: 'Mountain Trek Adventure', description: 'Challenging trek through scenic mountains.', sites: 3, maxTourists: 15 },
+            { id: 'tpl3', name: 'Coastal Discovery Tour', description: 'Scenic drive along the coastline with stops.', sites: 4, maxTourists: 25 }
+        ];
+
+        let activityTypes = [
+            { id: 'at1', name: 'Sightseeing', description: 'General touring and viewing of attractions.' },
+            { id: 'at2', name: 'Meal Break', description: 'Scheduled time for food and refreshments.' },
+            { id: 'at3', name: 'Accommodation', description: 'Check-in/check-out at lodging.' }
+        ];
+
+        let globalMaxTourists = 50; // Initial value
+
+        // --- UI Functions ---
+
+        // Function to show a specific section and hide others
+        function showSection(sectionId) {
+            document.querySelectorAll('section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+
+            // Update active navigation item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`.nav-item[data-section="${sectionId}"]`).classList.add('active');
+
+            // Re-render tables if necessary (for dynamic content)
+            if (sectionId === 'users') renderUsersTable();
+            if (sectionId === 'companies') renderCompaniesTable();
+            if (sectionId === 'templates') renderTemplatesTable();
+            if (sectionId === 'activity-types') renderActivityTypesTable();
+            if (sectionId === 'tourist-numbers') renderTouristNumbersSection();
+        }
+
+        // Function to show a modal
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+
+        // Function to hide a modal
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+            // Reset forms when closing modals
+            if (modalId === 'userModal') document.getElementById('userForm').reset();
+            if (modalId === 'companyModal') document.getElementById('companyForm').reset();
+            if (modalId === 'templateModal') document.getElementById('templateForm').reset();
+            if (modalId === 'activityTypeModal') document.getElementById('activityTypeForm').reset();
+        }
+
+        // --- User Management Functions ---
+        function renderUsersTable() {
+            const tableBody = document.querySelector('#userTable tbody');
+            tableBody.innerHTML = ''; // Clear existing rows
+            users.forEach(user => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', user.id);
+                row.innerHTML = `
+                    <td>${user.name}</td>
+                    <td>${user.email}</td>
+                    <td>${user.role}</td>
+                    <td>${user.company}</td>
+                    <td>${user.status}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="editUser('${user.id}')">Edit</button>
+                        <button class="btn-danger action-button text-xs" onclick="deleteItem('user', '${user.id}')">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        document.getElementById('userForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = document.getElementById('userId').value;
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+            const role = document.getElementById('userRole').value;
+            const company = document.getElementById('userCompany').value;
+
+            if (id) {
+                // Edit existing user
+                const userIndex = users.findIndex(u => u.id === id);
+                if (userIndex !== -1) {
+                    users[userIndex] = { ...users[userIndex], name, email, role, company };
+                }
+            } else {
+                // Add new user
+                const newId = (users.length + 1).toString(); // Simple ID generation
+                users.push({ id: newId, name, email, role, company, status: 'Active' });
+            }
+            renderUsersTable();
+            hideModal('userModal');
+        });
+
+        function editUser(id) {
+            const user = users.find(u => u.id === id);
+            if (user) {
+                document.getElementById('userModalTitle').textContent = 'Edit User';
+                document.getElementById('userId').value = user.id;
+                document.getElementById('userName').value = user.name;
+                document.getElementById('userEmail').value = user.email;
+                document.getElementById('userRole').value = user.role;
+                document.getElementById('userCompany').value = user.company;
+                showModal('userModal');
+            }
+        }
+
+        // --- Company Management Functions ---
+        function renderCompaniesTable() {
+            const tableBody = document.querySelector('#companyTable tbody');
+            tableBody.innerHTML = '';
+            companies.forEach(company => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', company.id);
+                row.innerHTML = `
+                    <td>${company.name}</td>
+                    <td>${company.email}</td>
+                    <td>${company.status}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="editCompany('${company.id}')">Edit</button>
+                        <button class="btn-danger action-button text-xs" onclick="deleteItem('company', '${company.id}')">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        document.getElementById('companyForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = document.getElementById('companyId').value;
+            const name = document.getElementById('companyName').value;
+            const email = document.getElementById('companyEmail').value;
+
+            if (id) {
+                const companyIndex = companies.findIndex(c => c.id === id);
+                if (companyIndex !== -1) {
+                    companies[companyIndex] = { ...companies[companyIndex], name, email };
+                }
+            } else {
+                const newId = 'co' + (companies.length + 1);
+                companies.push({ id: newId, name, email, status: 'Active' });
+            }
+            renderCompaniesTable();
+            hideModal('companyModal');
+        });
+
+        function editCompany(id) {
+            const company = companies.find(c => c.id === id);
+            if (company) {
+                document.getElementById('companyModalTitle').textContent = 'Edit Company';
+                document.getElementById('companyId').value = company.id;
+                document.getElementById('companyName').value = company.name;
+                document.getElementById('companyEmail').value = company.email;
+                showModal('companyModal');
+            }
+        }
+
+        // --- Tour Template Management Functions ---
+        function renderTemplatesTable() {
+            const tableBody = document.querySelector('#templateTable tbody');
+            tableBody.innerHTML = '';
+            templates.forEach(template => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', template.id);
+                row.innerHTML = `
+                    <td>${template.name}</td>
+                    <td>${template.description}</td>
+                    <td>${template.sites}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="editTemplate('${template.id}')">Edit</button>
+                        <button class="btn-danger action-button text-xs" onclick="deleteItem('template', '${template.id}')">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        document.getElementById('templateForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = document.getElementById('templateId').value;
+            const name = document.getElementById('templateName').value;
+            const description = document.getElementById('templateDescription').value;
+            const sites = parseInt(document.getElementById('templateSites').value);
+
+            if (id) {
+                const templateIndex = templates.findIndex(t => t.id === id);
+                if (templateIndex !== -1) {
+                    templates[templateIndex] = { ...templates[templateIndex], name, description, sites };
+                }
+            } else {
+                const newId = 'tpl' + (templates.length + 1);
+                templates.push({ id: newId, name, description, sites });
+            }
+            renderTemplatesTable();
+            hideModal('templateModal');
+        });
+
+        function editTemplate(id) {
+            const template = templates.find(t => t.id === id);
+            if (template) {
+                document.getElementById('templateModalTitle').textContent = 'Edit Tour Template';
+                document.getElementById('templateId').value = template.id;
+                document.getElementById('templateName').value = template.name;
+                document.getElementById('templateDescription').value = template.description;
+                document.getElementById('templateSites').value = template.sites;
+                showModal('templateModal');
+            }
+        }
+
+        // --- Default Activity Types Functions ---
+        function renderActivityTypesTable() {
+            const tableBody = document.querySelector('#activityTypeTable tbody');
+            tableBody.innerHTML = '';
+            activityTypes.forEach(type => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', type.id);
+                row.innerHTML = `
+                    <td>${type.name}</td>
+                    <td>${type.description}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="editActivityType('${type.id}')">Edit</button>
+                        <button class="btn-danger action-button text-xs" onclick="deleteItem('activityType', '${type.id}')">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        document.getElementById('activityTypeForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = document.getElementById('activityTypeId').value;
+            const name = document.getElementById('activityTypeName').value;
+            const description = document.getElementById('activityTypeDescription').value;
+
+            if (id) {
+                const typeIndex = activityTypes.findIndex(t => t.id === id);
+                if (typeIndex !== -1) {
+                    activityTypes[typeIndex] = { ...activityTypes[typeIndex], name, description };
+                }
+            } else {
+                const newId = 'at' + (activityTypes.length + 1);
+                activityTypes.push({ id: newId, name, description });
+            }
+            renderActivityTypesTable();
+            hideModal('activityTypeModal');
+        });
+
+        function editActivityType(id) {
+            const type = activityTypes.find(t => t.id === id);
+            if (type) {
+                document.getElementById('activityTypeModalTitle').textContent = 'Edit Activity Type';
+                document.getElementById('activityTypeId').value = type.id;
+                document.getElementById('activityTypeName').value = type.name;
+                document.getElementById('activityTypeDescription').value = type.description;
+                showModal('activityTypeModal');
+            }
+        }
+
+        // --- Tourist Number Limits Functions ---
+        function renderTouristNumbersSection() {
+            document.getElementById('globalMaxTourists').value = globalMaxTourists;
+
+            const templateLimitTableBody = document.querySelector('#templateLimitTable tbody');
+            templateLimitTableBody.innerHTML = ''; // Clear existing rows
+            templates.forEach(template => {
+                const row = templateLimitTableBody.insertRow();
+                row.setAttribute('data-id', template.id);
+                // Assume template has a 'maxTourists' property, default to global if not set
+                const currentLimit = template.maxTourists || globalMaxTourists;
+                row.innerHTML = `
+                    <td>${template.name}</td>
+                    <td>${currentLimit}</td>
+                    <td><input type="number" class="input-field w-24 text-center" value="${currentLimit}" min="1" data-template-id="${template.id}"></td>
+                    <td><button class="btn-primary action-button text-xs" onclick="saveTemplateLimit('${template.id}')">Save</button></td>
+                `;
+            });
+        }
+
+        function saveGlobalTouristLimit() {
+            const newLimit = parseInt(document.getElementById('globalMaxTourists').value);
+            if (!isNaN(newLimit) && newLimit > 0) {
+                globalMaxTourists = newLimit;
+                alertMessage('Global tourist limit updated successfully!', 'success'); // Using a simple alert for demo
+                renderTouristNumbersSection(); // Re-render to reflect changes
+            } else {
+                alertMessage('Please enter a valid number for the global limit.', 'error');
+            }
+        }
+
+        function saveTemplateLimit(templateId) {
+            const inputElement = document.querySelector(`#templateLimitTable input[data-template-id="${templateId}"]`);
+            const newLimit = parseInt(inputElement.value);
+            if (!isNaN(newLimit) && newLimit > 0) {
+                const template = templates.find(t => t.id === templateId);
+                if (template) {
+                    template.maxTourists = newLimit; // Add/update maxTourists property
+                    alertMessage(`Limit for '${template.name}' updated successfully!`, 'success');
+                    renderTouristNumbersSection(); // Re-render to reflect changes
+                }
+            } else {
+                alertMessage('Please enter a valid number for the template limit.', 'error');
+            }
+        }
+
+        // --- General CRUD and Utility Functions ---
+
+        // Generic delete function
+        function deleteItem(type, id) {
+            if (confirm(`Are you sure you want to delete this ${type}?`)) {
+                if (type === 'user') {
+                    users = users.filter(item => item.id !== id);
+                    renderUsersTable();
+                } else if (type === 'company') {
+                    companies = companies.filter(item => item.id !== id);
+                    renderCompaniesTable();
+                } else if (type === 'template') {
+                    templates = templates.filter(item => item.id !== id);
+                    renderTemplatesTable();
+                } else if (type === 'activityType') {
+                    activityTypes = activityTypes.filter(item => item.id !== id);
+                    renderActivityTypesTable();
+                }
+                alertMessage(`${type} deleted successfully!`, 'success');
+            }
+        }
+
+        // Simple alert message (replace with custom modal for production)
+        function alertMessage(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            alertDiv.textContent = message;
+            document.body.appendChild(alertDiv);
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+
+        // Event listeners for navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(event) {
+                event.preventDefault();
+                const sectionId = this.dataset.section;
+                showSection(sectionId);
+            });
+        });
+
+        // Initial render on page load
+        window.onload = function() {
+            showSection('dashboard'); // Start with the dashboard
+        };
+    </script>
+    <Style>
+        footer {
+            display: flex;
+            width: 100%;
+            background: white;
+            padding: 10px;
+            margin: 32px 0;
+            border: rgb(209, 209, 209) solid 1px;
+            border-radius: 16px;
+            position: sticky;
+            bottom: 0;
+        }
+        
+        footer ul {
+            display: flex;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        footer ul li {
+            display: flex;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            margin-left: 16px;
+            margin-right: 16px;
+        }
+        
+        footer ul li a {
+            display: flex;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            border-radius: 16px;
+        }
+        
+        footer ul li a:hover {
+            background: white;
+            color: black;
+            border: black solid 1px;
+            
+        }
+
+        footer ul li a.active{
+            background: #4f46e5;
+            color: white;
+        }
+    </Style>
+</body>
+</html>

@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist Hub - Provider Administrator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-color: #f3f4f6;
+        }
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background-color: #1f2937; /* Darker blue-gray */
+            color: #e5e7eb;
+            padding: 1.5rem;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+            flex-grow: 1;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .nav-item:hover {
+            background-color: #374151; /* Lighter blue-gray on hover */
+        }
+        .nav-item.active {
+            background-color: #4f46e5; /* Indigo */
+            color: white;
+            font-weight: 600;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 600px;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.show .modal-content {
+            transform: translateY(0);
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .action-button {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        .action-button:hover {
+            transform: translateY(-1px);
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+        .card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .grid-cols-4 {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                min-height: unset;
+                position: relative;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+            .grid-cols-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .modal-content {
+                width: 95%;
+                padding: 1rem;
+            }
+        }
+        @media (max-width: 480px) {
+            .grid-cols-4 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <h1 class="text-2xl font-bold mb-8 text-white">Provider Admin Hub</h1>
+            <nav>
+                <ul>
+                    <li>
+                        <a href="#" class="nav-item active" data-section="dashboard">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="tour-events">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            Tour Events
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="daily-schedules">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            Daily Schedules
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="registrations">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                            Registrations
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item" data-section="documents">
+                            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            Tourist Documents
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="active-section">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">My Company Dashboard</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Total Tours</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">12</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Pending Registrations</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">5</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Upcoming Events</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">3</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-sm font-medium text-gray-500">Company Revenue</p>
+                        <p class="text-4xl font-bold text-gray-900 mt-2">$12,500</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Upcoming Tours</h3>
+                        <ul class="list-disc list-inside text-gray-700">
+                            <li>Desert Safari (2025-09-10) - 15/20 Tourists</li>
+                            <li>Historical City Walk (2025-09-15) - 8/10 Tourists</li>
+                            <li>Mountain Biking Trail (2025-09-22) - 3/5 Tourists</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Recent Registrations</h3>
+                        <ul class="list-disc list-inside text-gray-700">
+                            <li>Jane Doe registered for Desert Safari.</li>
+                            <li>Mike Ross registered for Historical City Walk.</li>
+                            <li>Sarah Lee registered for Mountain Biking Trail.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tour Events Section -->
+            <section id="tour-events" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">My Tour Events</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <input type="text" placeholder="Search tour events..." class="input-field w-auto flex-grow mr-4">
+                    <button class="btn-primary action-button" onclick="showModal('tourEventModal')">Create New Tour Event</button>
+                </div>
+                <div class="table-container">
+                    <table id="tourEventTable">
+                        <thead>
+                            <tr>
+                                <th>Event Name</th>
+                                <th>Template</th>
+                                <th>Dates</th>
+                                <th>Capacity</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-id="te1">
+                                <td>Desert Safari</td>
+                                <td>Desert Adventure Template</td>
+                                <td>2025-09-10 to 2025-09-12</td>
+                                <td>15/20</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editTourEvent('te1')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('tourEvent', 'te1')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="te2">
+                                <td>Historical City Walk</td>
+                                <td>City Explorer Template</td>
+                                <td>2025-09-15 to 2025-09-15</td>
+                                <td>8/10</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editTourEvent('te2')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('tourEvent', 'te2')">Delete</button>
+                                </td>
+                            </tr>
+                            <tr data-id="te3">
+                                <td>Mountain Biking Trail</td>
+                                <td>Extreme Sports Template</td>
+                                <td>2025-09-22 to 2025-09-24</td>
+                                <td>3/5</td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editTourEvent('te3')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('tourEvent', 'te3')">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Daily Schedules Section -->
+            <section id="daily-schedules" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Daily Schedules</h2>
+                <div class="card mb-6">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Create/Edit Schedule</h3>
+                    <div class="mb-4">
+                        <label for="scheduleTourEvent" class="block text-gray-700 text-sm font-bold mb-2">Select Tour Event:</label>
+                        <select id="scheduleTourEvent" class="input-field">
+                            <option value="">-- Select an Event --</option>
+                            <option value="te1">Desert Safari (2025-09-10)</option>
+                            <option value="te2">Historical City Walk (2025-09-15)</option>
+                            <option value="te3">Mountain Biking Trail (2025-09-22)</option>
+                        </select>
+                    </div>
+                    <div class="mb-4 flex items-center gap-4">
+                        <label for="scheduleDate" class="block text-gray-700 text-sm font-bold">Date:</label>
+                        <input type="date" id="scheduleDate" class="input-field w-auto">
+                        <button class="btn-secondary action-button" onclick="toggleCalendarFormat()">Toggle Islamic Date</button>
+                        <span id="islamicDateDisplay" class="text-gray-600"></span>
+                    </div>
+                    <button class="btn-primary action-button" onclick="showModal('activityModal')">Add Activity</button>
+                    <button class="btn-secondary action-button ml-2" onclick="notifyTourists()">Notify Registered Tourists</button>
+
+                    <div id="activitiesList" class="mt-6 border border-gray-200 rounded-lg p-4 bg-gray-50">
+                        <h4 class="font-semibold text-gray-700 mb-3">Activities for <span id="currentScheduleDate">Selected Date</span></h4>
+                        <ul id="currentActivities">
+                            <!-- Activities will be dynamically loaded here -->
+                            <li class="flex justify-between items-center py-2 border-b border-gray-200 last:border-b-0">
+                                <span>10:00 AM - Dune Bashing (Adventure)</span>
+                                <div class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editActivity('act1')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('activity', 'act1')">Delete</button>
+                                </div>
+                            </li>
+                            <li class="flex justify-between items-center py-2 border-b border-gray-200 last:border-b-0">
+                                <span>01:00 PM - Lunch Break (Meal)</span>
+                                <div class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="editActivity('act2')">Edit</button>
+                                    <button class="btn-danger action-button text-xs" onclick="deleteItem('activity', 'act2')">Delete</button>
+                                </div>
+                            </li>
+                        </ul>
+                        <p id="noActivitiesMessage" class="text-gray-500 italic hidden">No activities scheduled for this date.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Registrations Section -->
+            <section id="registrations" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Tourist Registrations</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <input type="text" placeholder="Search registrations..." class="input-field w-auto flex-grow mr-4">
+                    <select class="input-field w-auto" onchange="filterRegistrations(this.value)">
+                        <option value="all">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table id="registrationTable">
+                        <thead>
+                            <tr>
+                                <th>Tourist Name</th>
+                                <th>Tour Event</th>
+                                <th>Registration Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-id="reg1">
+                                <td>John Doe</td>
+                                <td>Desert Safari</td>
+                                <td>2025-08-01</td>
+                                <td class="whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span></td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-primary action-button text-xs mr-2" onclick="updateRegistrationStatus('reg1', 'approved')">Approve</button>
+                                    <button class="btn-danger action-button text-xs" onclick="updateRegistrationStatus('reg1', 'rejected')">Reject</button>
+                                </td>
+                            </tr>
+                            <tr data-id="reg2">
+                                <td>Jane Smith</td>
+                                <td>Historical City Walk</td>
+                                <td>2025-07-28</td>
+                                <td class="whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Approved</span></td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-secondary action-button text-xs mr-2" onclick="viewTouristProfile('jane-smith')">View Profile</button>
+                                </td>
+                            </tr>
+                            <tr data-id="reg3">
+                                <td>Peter Jones</td>
+                                <td>Mountain Biking Trail</td>
+                                <td>2025-08-03</td>
+                                <td class="whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span></td>
+                                <td class="whitespace-nowrap">
+                                    <button class="btn-primary action-button text-xs mr-2" onclick="updateRegistrationStatus('reg3', 'approved')">Approve</button>
+                                    <button class="btn-danger action-button text-xs" onclick="updateRegistrationStatus('reg3', 'rejected')">Reject</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tourist Documents Section -->
+            <section id="documents" class="hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8">Tourist Documents (Company-Specific)</h2>
+                <div class="card mb-6">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Upload Document for Tourist</h3>
+                    <div class="mb-4">
+                        <label for="documentTourist" class="block text-gray-700 text-sm font-bold mb-2">Select Tourist:</label>
+                        <select id="documentTourist" class="input-field">
+                            <option value="">-- Select a Tourist --</option>
+                            <option value="john-doe">John Doe</option>
+                            <option value="jane-smith">Jane Smith</option>
+                            <option value="peter-jones">Peter Jones</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="documentType" class="block text-gray-700 text-sm font-bold mb-2">Document Type:</label>
+                        <select id="documentType" class="input-field">
+                            <option value="passport">Passport</option>
+                            <option value="ticket">Ticket</option>
+                            <option value="tour-form">Tour Form</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="documentDescription" class="block text-gray-700 text-sm font-bold mb-2">Description:</label>
+                        <textarea id="documentDescription" class="input-field h-24"></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="documentFile" class="block text-gray-700 text-sm font-bold mb-2">Upload File:</label>
+                        <input type="file" id="documentFile" class="input-field border-none p-0" accept=".pdf,.doc,.docx,.jpg,.png">
+                    </div>
+                    <button class="btn-primary action-button" onclick="uploadDocument()">Upload Document</button>
+                </div>
+
+                <div class="card mt-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Uploaded Documents</h3>
+                    <div class="table-container">
+                        <table id="uploadedDocumentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Tourist</th>
+                                    <th>Document Type</th>
+                                    <th>Description</th>
+                                    <th>Upload Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr data-id="doc1">
+                                    <td>John Doe</td>
+                                    <td>Passport</td>
+                                    <td>Scanned copy of passport.</td>
+                                    <td>2025-08-05</td>
+                                    <td class="whitespace-nowrap">
+                                        <button class="btn-secondary action-button text-xs mr-2" onclick="downloadDocument('doc1')">Download</button>
+                                        <button class="btn-danger action-button text-xs" onclick="deleteItem('document', 'doc1')">Delete</button>
+                                    </td>
+                                </tr>
+                                <tr data-id="doc2">
+                                    <td>Jane Smith</td>
+                                    <td>Ticket</td>
+                                    <td>Flight ticket for tour.</td>
+                                    <td>2025-08-01</td>
+                                    <td class="whitespace-nowrap">
+                                        <button class="btn-secondary action-button text-xs mr-2" onclick="downloadDocument('doc2')">Download</button>
+                                        <button class="btn-danger action-button text-xs" onclick="deleteItem('document', 'doc2')">Delete</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <footer>
+                <ul>
+                    <li>
+                        <a href="/">Tourist Hub</a>
+                    </li>
+                    <li>
+                        <a href="/Admin.html">Admin Hub</a>
+                    </li>
+                    <li>
+                        <a href="/Provider.html" class="active">Provider Hub</a>
+                    </li>
+                </ul>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Tour Event Modal -->
+    <div id="tourEventModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6" id="tourEventModalTitle">Create New Tour Event</h3>
+            <form id="tourEventForm">
+                <input type="hidden" id="tourEventId">
+                <label for="eventName" class="block text-gray-700 text-sm font-bold mb-2">Event Name:</label>
+                <input type="text" id="eventName" class="input-field" required>
+
+                <label for="eventTemplate" class="block text-gray-700 text-sm font-bold mb-2">Based on Template:</label>
+                <select id="eventTemplate" class="input-field" required>
+                    <option value="">-- Select Template --</option>
+                    <option value="tpl1">Desert Adventure Template</option>
+                    <option value="tpl2">City Explorer Template</option>
+                    <option value="tpl3">Extreme Sports Template</option>
+                </select>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="eventStartDate" class="block text-gray-700 text-sm font-bold mb-2">Start Date:</label>
+                        <input type="date" id="eventStartDate" class="input-field" required>
+                    </div>
+                    <div>
+                        <label for="eventEndDate" class="block text-gray-700 text-sm font-bold mb-2">End Date:</label>
+                        <input type="date" id="eventEndDate" class="input-field" required>
+                    </div>
+                </div>
+
+                <label for="eventCapacity" class="block text-gray-700 text-sm font-bold mb-2">Max Capacity:</label>
+                <input type="number" id="eventCapacity" class="input-field" min="1" value="10" required>
+
+                <label for="eventPrice" class="block text-gray-700 text-sm font-bold mb-2">Price ($):</label>
+                <input type="number" id="eventPrice" class="input-field" min="0" value="100" required>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" class="btn-secondary action-button" onclick="hideModal('tourEventModal')">Cancel</button>
+                    <button type="submit" class="btn-primary action-button">Save Tour Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Activity Modal -->
+    <div id="activityModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6" id="activityModalTitle">Add New Activity</h3>
+            <form id="activityForm">
+                <input type="hidden" id="activityId">
+                <label for="activityTime" class="block text-gray-700 text-sm font-bold mb-2">Time:</label>
+                <input type="time" id="activityTime" class="input-field" required>
+
+                <label for="activityType" class="block text-gray-700 text-sm font-bold mb-2">Activity Type:</label>
+                <select id="activityType" class="input-field" required>
+                    <option value="">-- Select Type --</option>
+                    <option value="Sightseeing">Sightseeing</option>
+                    <option value="Meal Break">Meal Break</option>
+                    <option value="Accommodation">Accommodation</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="activityDescription" class="block text-gray-700 text-sm font-bold mb-2">Description:</label>
+                <textarea id="activityDescription" class="input-field h-24" required></textarea>
+
+                <label for="activityWebLink" class="block text-gray-700 text-sm font-bold mb-2">Web Link (Optional):</label>
+                <input type="url" id="activityWebLink" class="input-field" placeholder="https://example.com">
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" class="btn-secondary action-button" onclick="hideModal('activityModal')">Cancel</button>
+                    <button type="submit" class="btn-primary action-button">Save Activity</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Data Storage (for demonstration purposes) ---
+        let tourEvents = [
+            { id: 'te1', name: 'Desert Safari', template: 'Desert Adventure Template', startDate: '2025-09-10', endDate: '2025-09-12', capacity: 20, registered: 15, price: 500 },
+            { id: 'te2', name: 'Historical City Walk', template: 'City Explorer Template', startDate: '2025-09-15', endDate: '2025-09-15', capacity: 10, registered: 8, price: 150 },
+            { id: 'te3', name: 'Mountain Biking Trail', template: 'Extreme Sports Template', startDate: '2025-09-22', endDate: '2025-09-24', capacity: 5, registered: 3, price: 300 }
+        ];
+
+        let registrations = [
+            { id: 'reg1', touristName: 'John Doe', tourEvent: 'Desert Safari', regDate: '2025-08-01', status: 'pending' },
+            { id: 'reg2', touristName: 'Jane Smith', tourEvent: 'Historical City Walk', regDate: '2025-07-28', status: 'approved' },
+            { id: 'reg3', touristName: 'Peter Jones', tourEvent: 'Mountain Biking Trail', regDate: '2025-08-03', status: 'pending' }
+        ];
+
+        let uploadedDocuments = [
+            { id: 'doc1', tourist: 'John Doe', type: 'Passport', description: 'Scanned copy of passport.', uploadDate: '2025-08-05' },
+            { id: 'doc2', tourist: 'Jane Smith', type: 'Ticket', description: 'Flight ticket for tour.', uploadDate: '2025-08-01' }
+        ];
+
+        let dailyActivities = {
+            '2025-09-10': [
+                { id: 'act1', time: '10:00', type: 'Sightseeing', description: 'Dune Bashing', webLink: '' },
+                { id: 'act2', time: '13:00', type: 'Meal Break', description: 'Lunch at desert camp', webLink: '' }
+            ],
+            '2025-09-15': [
+                { id: 'act3', time: '09:00', type: 'Sightseeing', description: 'Visit Old City Market', webLink: 'https://example.com/market' },
+                { id: 'act4', time: '12:00', type: 'Meal Break', description: 'Traditional lunch', webLink: '' }
+            ]
+        };
+
+        let isIslamicCalendar = false; // State for calendar format
+
+        // --- UI Functions ---
+
+        // Function to show a specific section and hide others
+        function showSection(sectionId) {
+            document.querySelectorAll('section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+
+            // Update active navigation item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`.nav-item[data-section="${sectionId}"]`).classList.add('active');
+
+            // Re-render tables/sections if necessary (for dynamic content)
+            if (sectionId === 'tour-events') renderTourEventsTable();
+            if (sectionId === 'registrations') renderRegistrationsTable();
+            if (sectionId === 'documents') renderUploadedDocumentsTable();
+            if (sectionId === 'daily-schedules') {
+                // Initialize schedule date to today or first event date
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('scheduleDate').value = today;
+                document.getElementById('currentScheduleDate').textContent = today;
+                renderDailyActivities(today);
+            }
+        }
+
+        // Function to show a modal
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+
+        // Function to hide a modal
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+            // Reset forms when closing modals
+            if (modalId === 'tourEventModal') document.getElementById('tourEventForm').reset();
+            if (modalId === 'activityModal') document.getElementById('activityForm').reset();
+        }
+
+        // --- Tour Event Functions ---
+        function renderTourEventsTable() {
+            const tableBody = document.querySelector('#tourEventTable tbody');
+            tableBody.innerHTML = ''; // Clear existing rows
+            tourEvents.forEach(event => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', event.id);
+                row.innerHTML = `
+                    <td>${event.name}</td>
+                    <td>${event.template}</td>
+                    <td>${event.startDate} to ${event.endDate}</td>
+                    <td>${event.registered}/${event.capacity}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="editTourEvent('${event.id}')">Edit</button>
+                        <button class="btn-danger action-button text-xs" onclick="deleteItem('tourEvent', '${event.id}')">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        document.getElementById('tourEventForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = document.getElementById('tourEventId').value;
+            const name = document.getElementById('eventName').value;
+            const template = document.getElementById('eventTemplate').value;
+            const startDate = document.getElementById('eventStartDate').value;
+            const endDate = document.getElementById('eventEndDate').value;
+            const capacity = parseInt(document.getElementById('eventCapacity').value);
+            const price = parseFloat(document.getElementById('eventPrice').value);
+
+            if (startDate > endDate) {
+                alertMessage('End date cannot be before start date.', 'error');
+                return;
+            }
+
+            if (id) {
+                // Edit existing tour event
+                const eventIndex = tourEvents.findIndex(e => e.id === id);
+                if (eventIndex !== -1) {
+                    tourEvents[eventIndex] = { ...tourEvents[eventIndex], name, template, startDate, endDate, capacity, price };
+                }
+            } else {
+                // Add new tour event
+                const newId = 'te' + (tourEvents.length + 1); // Simple ID generation
+                tourEvents.push({ id: newId, name, template, startDate, endDate, capacity, registered: 0, price });
+            }
+            renderTourEventsTable();
+            hideModal('tourEventModal');
+            alertMessage('Tour event saved successfully!', 'success');
+        });
+
+        function editTourEvent(id) {
+            const event = tourEvents.find(e => e.id === id);
+            if (event) {
+                document.getElementById('tourEventModalTitle').textContent = 'Edit Tour Event';
+                document.getElementById('tourEventId').value = event.id;
+                document.getElementById('eventName').value = event.name;
+                document.getElementById('eventTemplate').value = event.template;
+                document.getElementById('eventStartDate').value = event.startDate;
+                document.getElementById('eventEndDate').value = event.endDate;
+                document.getElementById('eventCapacity').value = event.capacity;
+                document.getElementById('eventPrice').value = event.price;
+                showModal('tourEventModal');
+            }
+        }
+
+        // --- Daily Schedule Functions ---
+        document.getElementById('scheduleDate').addEventListener('change', function() {
+            const selectedDate = this.value;
+            document.getElementById('currentScheduleDate').textContent = selectedDate;
+            renderDailyActivities(selectedDate);
+        });
+
+        function renderDailyActivities(date) {
+            const activitiesList = document.getElementById('currentActivities');
+            const noActivitiesMessage = document.getElementById('noActivitiesMessage');
+            activitiesList.innerHTML = ''; // Clear existing activities
+
+            const activitiesForDate = dailyActivities[date] || [];
+
+            if (activitiesForDate.length === 0) {
+                noActivitiesMessage.classList.remove('hidden');
+            } else {
+                noActivitiesMessage.classList.add('hidden');
+                activitiesForDate.sort((a, b) => a.time.localeCompare(b.time)); // Sort by time
+                activitiesForDate.forEach(activity => {
+                    const listItem = document.createElement('li');
+                    listItem.className = 'flex justify-between items-center py-2 border-b border-gray-200 last:border-b-0';
+                    listItem.innerHTML = `
+                        <span>${activity.time} - ${activity.description} (${activity.type}) ${activity.webLink ? `<a href="${activity.webLink}" target="_blank" class="text-blue-600 hover:underline text-sm ml-2">(Link)</a>` : ''}</span>
+                        <div class="whitespace-nowrap">
+                            <button class="btn-secondary action-button text-xs mr-2" onclick="editActivity('${activity.id}', '${date}')">Edit</button>
+                            <button class="btn-danger action-button text-xs" onclick="deleteItem('activity', '${activity.id}', '${date}')">Delete</button>
+                        </div>
+                    `;
+                    activitiesList.appendChild(listItem);
+                });
+            }
+        }
+
+        document.getElementById('activityForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const activityId = document.getElementById('activityId').value;
+            const activityTime = document.getElementById('activityTime').value;
+            const activityType = document.getElementById('activityType').value;
+            const activityDescription = document.getElementById('activityDescription').value;
+            const activityWebLink = document.getElementById('activityWebLink').value;
+            const selectedDate = document.getElementById('scheduleDate').value;
+
+            if (!dailyActivities[selectedDate]) {
+                dailyActivities[selectedDate] = [];
+            }
+
+            // Simulate conflict detection (simple overlap check for demo)
+            const isConflict = dailyActivities[selectedDate].some(act => {
+                // This is a very basic time overlap check. For real app, use proper date-time libraries.
+                return act.id !== activityId && act.time === activityTime;
+            });
+
+            if (isConflict) {
+                alertMessage('Schedule conflict: Another activity exists at this time. Please adjust.', 'error');
+                return;
+            }
+
+            if (activityId) {
+                // Edit existing activity
+                const activityIndex = dailyActivities[selectedDate].findIndex(act => act.id === activityId);
+                if (activityIndex !== -1) {
+                    dailyActivities[selectedDate][activityIndex] = { id: activityId, time: activityTime, type: activityType, description: activityDescription, webLink: activityWebLink };
+                }
+            } else {
+                // Add new activity
+                const newId = 'act' + crypto.randomUUID().substring(0, 8); // Unique ID
+                dailyActivities[selectedDate].push({ id: newId, time: activityTime, type: activityType, description: activityDescription, webLink: activityWebLink });
+            }
+            renderDailyActivities(selectedDate);
+            hideModal('activityModal');
+            alertMessage('Activity saved successfully!', 'success');
+        });
+
+        function editActivity(id, date) {
+            const activity = dailyActivities[date].find(act => act.id === id);
+            if (activity) {
+                document.getElementById('activityModalTitle').textContent = 'Edit Activity';
+                document.getElementById('activityId').value = activity.id;
+                document.getElementById('activityTime').value = activity.time;
+                document.getElementById('activityType').value = activity.type;
+                document.getElementById('activityDescription').value = activity.description;
+                document.getElementById('activityWebLink').value = activity.webLink;
+                showModal('activityModal');
+            }
+        }
+
+        function toggleCalendarFormat() {
+            isIslamicCalendar = !isIslamicCalendar;
+            const dateInput = document.getElementById('scheduleDate');
+            const islamicDateDisplay = document.getElementById('islamicDateDisplay');
+
+            if (isIslamicCalendar) {
+                // This is a simplified conversion for demonstration.
+                // A real application would use a robust Islamic calendar library.
+                const gregorianDate = new Date(dateInput.value);
+                const islamicMonthNames = ["Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Ula", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul-Qa'dah", "Dhul-Hijjah"];
+                const day = gregorianDate.getDate(); // Placeholder, actual conversion is complex
+                const month = (gregorianDate.getMonth() % 12); // Placeholder, actual conversion is complex
+                const year = gregorianDate.getFullYear() - 579; // Rough approximation for Hijri year
+                islamicDateDisplay.textContent = ` (Islamic: ${day} ${islamicMonthNames[month]} ${year} AH)`;
+                alertMessage('Switched to Islamic Calendar view (simplified conversion).', 'info');
+            } else {
+                islamicDateDisplay.textContent = '';
+                alertMessage('Switched to Gregorian Calendar view.', 'info');
+            }
+        }
+
+        function notifyTourists() {
+            const selectedEvent = document.getElementById('scheduleTourEvent').value;
+            if (selectedEvent) {
+                alertMessage(`Notifying tourists registered for ${selectedEvent} about schedule changes!`, 'success');
+            } else {
+                alertMessage('Please select a tour event to notify tourists.', 'error');
+            }
+        }
+
+        // --- Registrations Functions ---
+        function renderRegistrationsTable(filterStatus = 'all') {
+            const tableBody = document.querySelector('#registrationTable tbody');
+            tableBody.innerHTML = '';
+            const filteredRegs = registrations.filter(reg => filterStatus === 'all' || reg.status === filterStatus);
+
+            filteredRegs.forEach(reg => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', reg.id);
+                let statusClass = '';
+                if (reg.status === 'pending') statusClass = 'bg-yellow-100 text-yellow-800';
+                else if (reg.status === 'approved') statusClass = 'bg-green-100 text-green-800';
+                else if (reg.status === 'rejected') statusClass = 'bg-red-100 text-red-800';
+
+                let actionsHtml = '';
+                if (reg.status === 'pending') {
+                    actionsHtml = `
+                        <button class="btn-primary action-button text-xs mr-2" onclick="updateRegistrationStatus('${reg.id}', 'approved')">Approve</button>
+                        <button class="btn-danger action-button text-xs" onclick="updateRegistrationStatus('${reg.id}', 'rejected')">Reject</button>
+                    `;
+                } else {
+                    actionsHtml = `
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="viewTouristProfile('${reg.touristName.toLowerCase().replace(/\s/g, '-')}')">View Profile</button>
+                    `;
+                }
+
+                row.innerHTML = `
+                    <td>${reg.touristName}</td>
+                    <td>${reg.tourEvent}</td>
+                    <td>${reg.regDate}</td>
+                    <td class="whitespace-nowrap"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusClass}">${reg.status.charAt(0).toUpperCase() + reg.status.slice(1)}</span></td>
+                    <td class="whitespace-nowrap">${actionsHtml}</td>
+                `;
+            });
+        }
+
+        function filterRegistrations(status) {
+            renderRegistrationsTable(status);
+        }
+
+        function updateRegistrationStatus(id, newStatus) {
+            const regIndex = registrations.findIndex(r => r.id === id);
+            if (regIndex !== -1) {
+                registrations[regIndex].status = newStatus;
+                alertMessage(`Registration ${id} ${newStatus}!`, 'success');
+                renderRegistrationsTable(); // Re-render table to reflect changes
+            }
+        }
+
+        function viewTouristProfile(touristId) {
+            alertMessage(`Navigating to profile for ${touristId.replace(/-/g, ' ')} (simulated).`, 'info');
+            // In a real app, this would redirect to the tourist's profile page
+        }
+
+        // --- Tourist Documents Functions (Company-Specific) ---
+        function renderUploadedDocumentsTable() {
+            const tableBody = document.querySelector('#uploadedDocumentsTable tbody');
+            tableBody.innerHTML = '';
+            uploadedDocuments.forEach(doc => {
+                const row = tableBody.insertRow();
+                row.setAttribute('data-id', doc.id);
+                row.innerHTML = `
+                    <td>${doc.tourist}</td>
+                    <td>${doc.type.charAt(0).toUpperCase() + doc.type.slice(1)}</td>
+                    <td>${doc.description}</td>
+                    <td>${doc.uploadDate}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn-secondary action-button text-xs mr-2" onclick="downloadDocument('${doc.id}')">Download</button>
+                        <button class="btn-danger action-button text-xs" onclick="deleteItem('document', '${doc.id}')">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function uploadDocument() {
+            const tourist = document.getElementById('documentTourist').value;
+            const type = document.getElementById('documentType').value;
+            const description = document.getElementById('documentDescription').value;
+            const fileInput = document.getElementById('documentFile');
+            const file = fileInput.files[0];
+
+            if (!tourist || !file) {
+                alertMessage('Please select a tourist and a file to upload.', 'error');
+                return;
+            }
+
+            // Simulate file validation (size and type)
+            const maxFileSizeMB = 5;
+            const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png'];
+
+            if (file.size > maxFileSizeMB * 1024 * 1024) {
+                alertMessage(`File size exceeds ${maxFileSizeMB}MB limit.`, 'error');
+                return;
+            }
+            if (!allowedTypes.includes(file.type)) {
+                alertMessage('Unsupported file type. Please upload PDF, Word, JPG, or PNG.', 'error');
+                return;
+            }
+
+            const newDocId = 'doc' + crypto.randomUUID().substring(0, 8);
+            uploadedDocuments.push({
+                id: newDocId,
+                tourist: tourist,
+                type: type,
+                description: description,
+                uploadDate: new Date().toISOString().split('T')[0]
+            });
+
+            alertMessage('Document uploaded successfully!', 'success');
+            renderUploadedDocumentsTable();
+            document.getElementById('documentTourist').value = '';
+            document.getElementById('documentType').value = 'passport';
+            document.getElementById('documentDescription').value = '';
+            fileInput.value = ''; // Clear file input
+        }
+
+        function downloadDocument(id) {
+            const doc = uploadedDocuments.find(d => d.id === id);
+            if (doc) {
+                alertMessage(`Downloading ${doc.type} for ${doc.tourist} (simulated).`, 'info');
+                // In a real app, this would trigger a file download from secure storage
+            }
+        }
+
+        // --- General CRUD and Utility Functions ---
+
+        // Generic delete function
+        function deleteItem(type, id, date = null) {
+            if (confirm(`Are you sure you want to delete this ${type}?`)) {
+                if (type === 'tourEvent') {
+                    tourEvents = tourEvents.filter(item => item.id !== id);
+                    renderTourEventsTable();
+                } else if (type === 'registration') {
+                    registrations = registrations.filter(item => item.id !== id);
+                    renderRegistrationsTable();
+                } else if (type === 'document') {
+                    uploadedDocuments = uploadedDocuments.filter(item => item.id !== id);
+                    renderUploadedDocumentsTable();
+                } else if (type === 'activity' && date) {
+                    if (dailyActivities[date]) {
+                        dailyActivities[date] = dailyActivities[date].filter(item => item.id !== id);
+                        renderDailyActivities(date);
+                    }
+                }
+                alertMessage(`${type} deleted successfully!`, 'success');
+            }
+        }
+
+        // Simple alert message (replace with custom modal for production)
+        function alertMessage(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg text-white ${type === 'success' ? 'bg-green-500' : (type === 'error' ? 'bg-red-500' : 'bg-blue-500')}`;
+            alertDiv.textContent = message;
+            document.body.appendChild(alertDiv);
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+
+        // Event listeners for navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(event) {
+                event.preventDefault();
+                const sectionId = this.dataset.section;
+                showSection(sectionId);
+            });
+        });
+
+        // Initial render on page load
+        window.onload = function() {
+            showSection('dashboard'); // Start with the dashboard
+        };
+    </script>
+    <Style>
+        footer {
+            display: flex;
+            width: 100%;
+            background: white;
+            padding: 10px;
+            margin: 32px 0;
+            border: rgb(209, 209, 209) solid 1px;
+            border-radius: 16px;
+            position: sticky;
+            bottom: 0;
+        }
+        
+        footer ul {
+            display: flex;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        footer ul li {
+            display: flex;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            margin-left: 16px;
+            margin-right: 16px;
+        }
+        
+        footer ul li a {
+            display: flex;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            border-radius: 16px;
+        }
+        
+        footer ul li a:hover {
+            background: white;
+            color: black;
+            border: black solid 1px;
+            
+        }
+
+        footer ul li a.active{
+            background: #4f46e5;
+            color: white;
+        }
+    </Style>
+</body>
+</html>
